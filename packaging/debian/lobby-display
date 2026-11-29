@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+export LOBBY_DATA_DIR="${LOBBY_DATA_DIR:-/opt/lobby-display}"
+
+case "${1:-}" in
+    --web)
+        exec /usr/bin/python3 /usr/lib/lobby-display/app.py
+        ;;
+    --display)
+        exec /usr/bin/python3 /usr/lib/lobby-display/display.py
+        ;;
+    *)
+        echo "Usage: lobby-display --web|--display" >&2
+        exit 2
+        ;;
+esac

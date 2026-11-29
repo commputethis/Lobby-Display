@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl stop lobby-display.service lobby-web.service >/dev/null 2>&1 || true
+        systemctl disable lobby-display.service lobby-web.service >/dev/null 2>&1 || true
+    fi
+
+    # AppImage --install wrote units here. Vendor package units live in /lib;
+    # retain one recoverable copy, then remove the overrides that would win.
+    install -d -m 0755 /var/backups/lobby-display
+    for unit in lobby-web.service lobby-display.service; do
+        legacy="/etc/systemd/system/$unit"
+        if [ -f "$legacy" ] && [ ! -L "$legacy" ]; then
+            if [ ! -e "/var/backups/lobby-display/$unit.pre-deb" ]; then
+                cp -p "$legacy" "/var/backups/lobby-display/$unit.pre-deb"
+            fi
+            rm -f "$legacy"
+        fi
+    done
+fi
+
+exit 0

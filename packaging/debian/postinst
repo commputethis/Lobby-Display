@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+if ! getent group lobby-display >/dev/null; then
+    addgroup --system lobby-display
+fi
+if ! getent passwd lobby-display >/dev/null; then
+    adduser --system --ingroup lobby-display --home /opt/lobby-display \
+        --no-create-home --disabled-login --disabled-password lobby-display
+fi
+
+for group in video render input; do
+    if getent group "$group" >/dev/null; then
+        adduser lobby-display "$group" >/dev/null
+    fi
+done
+
+install -d -o lobby-display -g lobby-display -m 0755 /opt/lobby-display
+install -d -o lobby-display -g lobby-display -m 0755 /opt/lobby-display/uploads
+# Existing AppImage state is deliberately adopted in place.
+chown -hR lobby-display:lobby-display /opt/lobby-display
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload || true
+    systemctl enable lobby-web.service lobby-display.service >/dev/null
+    if [ -d /run/systemd/system ]; then
+        systemctl restart lobby-web.service lobby-display.service || true
+    fi
+fi
+
+exit 0

@@ -1,0 +1,48 @@
+#!/bin/sh
+set -eu
+
+display="${LOBBY_DISPLAY:-:0}"
+display_number=${display#:}
+display_number=${display_number%%.*}
+socket="/tmp/.X11-unix/X${display_number}"
+
+find_xauthority() {
+    if [ -n "${LOBBY_XAUTHORITY:-}" ]; then
+        printf '%s\n' "$LOBBY_XAUTHORITY"
+        return
+    fi
+
+    for candidate in /home/*/.Xauthority /root/.Xauthority; do
+        if [ -r "$candidate" ]; then
+            printf '%s\n' "$candidate"
+            return
+        fi
+    done
+}
+
+if [ -S "$socket" ]; then
+    if [ "${LOBBY_EXISTING_X:-auto}" != auto ]; then
+        echo "X display $display already exists; refusing to start a competing server." >&2
+        exit 1
+    fi
+
+    authority=$(find_xauthority || true)
+    echo "Reusing existing X display $display${authority:+ with $authority}."
+    if [ -n "$authority" ]; then
+        export XAUTHORITY="$authority"
+    fi
+    export DISPLAY="$display"
+    exec /usr/bin/lobby-display --display
+fi
+
+if [ "$display" != :0 ]; then
+    echo "No X server owns $display. The package-managed Lite session only creates :0." >&2
+    exit 1
+fi
+
+echo "Starting package-managed X server on $display (tty7)."
+# Word splitting of the administrator-controlled options is intentional.
+# shellcheck disable=SC2086
+exec /usr/bin/xinit /usr/lib/lobby-display/xclient -- \
+    /usr/lib/xorg/Xorg "$display" vt7 -keeptty -nolisten tcp -noreset \
+    ${LOBBY_XORG_OPTIONS:-}

@@ -1,6 +1,40 @@
-# Building from Source
+# Building from source
 
-This guide covers building the Lobby Display AppImage from source code.
+## Debian packages (recommended)
+
+The package build uses the version already declared in `build.sh`, requires
+only `dpkg-deb`, and does not download dependencies or run target binaries.
+
+```bash
+./build-deb.sh all
+```
+
+Outputs:
+
+```text
+dist/lobby-display_1.0.0_arm64.deb
+dist/lobby-display_1.0.0_armhf.deb
+```
+
+Build one architecture with `./build-deb.sh arm64` or `./build-deb.sh armhf`.
+For reproducible timestamps, set `SOURCE_DATE_EPOCH`; otherwise the script uses
+the latest Git commit time. Build twice with the same source and epoch and
+compare `sha256sum dist/*.deb`.
+
+Inspect a package without installing it:
+
+```bash
+dpkg-deb --info dist/lobby-display_1.0.0_arm64.deb
+dpkg-deb --contents dist/lobby-display_1.0.0_arm64.deb
+```
+
+The two packages contain the same Python application and shared service
+configuration. Their architecture labels make APT resolve the matching native
+Pygame, SDL, and Xorg packages on the Pi.
+
+## AppImage (retained for existing deployments)
+
+The original AppImage build remains available for existing deployments.
 
 ## Prerequisites
 
@@ -116,7 +150,7 @@ For faster testing during development, run the application directly:
 cd src
 python3 -m venv venv
 source venv/bin/activate
-pip install flask pillow pygame zeroconf
+pip install flask pillow pygame requests zeroconf
 
 # Run web server
 python3 app.py

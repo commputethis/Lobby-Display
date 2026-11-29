@@ -25,7 +25,7 @@ python3 -m venv build_venv
 source build_venv/bin/activate
 
 # Install Python packages
-pip install flask pillow pygame zeroconf
+pip install flask pillow pygame requests zeroconf
 
 # Copy Python and packages
 cp build_venv/bin/python3 AppDir/usr/bin/

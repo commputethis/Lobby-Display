@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+if [ "$1" = remove ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl stop lobby-display.service lobby-web.service >/dev/null 2>&1 || true
+    systemctl disable lobby-display.service lobby-web.service >/dev/null 2>&1 || true
+fi
+
+exit 0

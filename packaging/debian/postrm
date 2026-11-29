@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload || true
+fi
+
+# /opt/lobby-display and the system account intentionally survive removal and
+# upgrades so media, playlists, and settings cannot be lost by package action.
+exit 0

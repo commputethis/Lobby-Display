@@ -1,0 +1,13 @@
+# Display number used by the package-owned X server or an existing X session.
+LOBBY_DISPLAY=:0
+
+# Leave empty for automatic detection of a conventional ~/.Xauthority file.
+# Set this when reusing a desktop session with a different authority file.
+LOBBY_XAUTHORITY=
+
+# auto: reuse an existing X socket, otherwise start a minimal server on tty7.
+# never: fail if an X server already owns the selected display.
+LOBBY_EXISTING_X=auto
+
+# Extra model-independent Xorg options, if required by a particular site.
+LOBBY_XORG_OPTIONS=

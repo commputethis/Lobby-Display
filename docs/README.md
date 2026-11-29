@@ -14,28 +14,19 @@ A standalone digital signage solution for Raspberry Pi that operates entirely wi
 - **Per-Image Timing** - Set custom durations for individual images or use global defaults
 - **mDNS Discovery** - Access displays by name (e.g., `http://lobby-display.local:5000`)
 - **Software Rotation** - 0°, 90°, 180°, 270° rotation support
-- **AppImage Distribution** - Single executable file, no dependency installation
+- **Debian Package** - APT-resolved runtime and unattended Lite startup
+- **AppImage retained** - Existing deployments can keep their current format
 
 ## Supported Hardware
 
-| Device | 32-bit OS | 64-bit OS |
-| -------- | ----------- | ----------- |
-| Raspberry Pi 3 | ✅ | ✅ |
-| Raspberry Pi 4 | ✅ | ✅ (recommended) |
-| Raspberry Pi 5 | ✅ | ✅ (recommended) |
+Phase 1 targets Raspberry Pi 3, 4, and 5 on Raspberry Pi OS Lite, with `arm64`
+and `armhf` packages. See the [compatibility matrix](./compatibility.md) for OS
+release status and the distinction between intended and hardware-tested rows.
 
 ## Quick Start
 
 ```bash
-# Download the latest AppImage
-wget https://github.com/commputethis/lobby-display/releases/download/v1.0.0/lobby-display-1.0.0-aarch64.AppImage
-
-# Make executable and install
-chmod +x lobby-display-1.0.0-aarch64.AppImage
-./lobby-display-1.0.0-aarch64.AppImage --install
-
-# Start services
-sudo systemctl start lobby-web lobby-display
+sudo apt install ./lobby-display_1.0.0_arm64.deb
 
 # Access web interface
 # http://lobby-display.local:5000 (or your Pi's IP address)
@@ -62,6 +53,7 @@ sudo systemctl start lobby-web lobby-display
 - [Installation Guide](./install.md) - Detailed installation instructions
 - [Getting Started](./gettingstarted.md) - Using the web interface, creating playlists, managing content
 - Building from Source - See [build.md](./build.md) for instructions on creating your own AppImage from source.
+- [Deployment Plan](./deployment-plan.md) - Phase 1 packaging and unimplemented follow-on phases
 
 License
 MIT License - See LICENSE file for details.

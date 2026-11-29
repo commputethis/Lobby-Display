@@ -1,178 +1,161 @@
-# Installation Guide
+# Installation guide
 
-This guide covers installing Lobby Display on your Raspberry Pi.
+The Debian package is the recommended Phase 1 installation for Raspberry Pi
+OS Lite. APT installs the graphics and Python runtime dependencies, systemd
+starts a minimal X11 session on HDMI, and no desktop login is required.
 
-## Prerequisites
-
-- Raspberry Pi 3, 4, or 5
-- Raspberry Pi OS (32-bit or 64-bit) installed and configured
-- Network connection (Ethernet or WiFi)
-- HDMI display connected
-
-## Determine Your Architecture
-
-Before downloading, check if you're running 32-bit or 64-bit OS:
+See the [compatibility matrix](compatibility.md) before choosing an image and
+package. The initial targets are Pi 3, 4, and 5. Use `arm64` on a 64-bit OS and
+`armhf` on a 32-bit OS:
 
 ```bash
-uname -m
+dpkg --print-architecture
 ```
 
-- `armv7l` = 32-bit (use `armhf` AppImage)
-- `aarch64` = 64-bit (use `aarch64` AppImage)
+## Install on Raspberry Pi OS Lite
 
-## Step 1: Download the AppImage
-
-### Option A: Download from Releases (Recommended)
+Copy the matching release file to the Pi, then run one command:
 
 ```bash
-# For 64-bit systems (most common)
-wget https://github.com/commputethis/lobby-display/releases/download/v1.0.0/lobby-display-1.0.0-aarch64.AppImage
-
-# For 32-bit systems
-wget https://github.com/commputethis/lobby-display/releases/download/v1.0.0/lobby-display-1.0.0-armhf.AppImage
+sudo apt install ./lobby-display_1.0.0_arm64.deb
 ```
 
-### Option B: Build from Source
+Use the `_armhf.deb` file when `dpkg --print-architecture` prints `armhf`.
+Network access is needed during installation so APT can download Xorg,
+Pygame/SDL, Flask, Pillow, Requests, Zeroconf, and Avahi dependencies.
 
-If you prefer to build your own AppImage:
+The package automatically:
+
+- creates the unprivileged `lobby-display` web-service account;
+- adopts or creates `/opt/lobby-display` without deleting existing content;
+- installs and enables `lobby-web.service` and `lobby-display.service`;
+- starts the web application and a minimal Xorg session on display `:0`, tty7;
+- starts both services on future boots.
+
+It does not apply model-specific firmware, KMS, or Raspberry Pi 3 graphics
+settings.
+
+## First-run checks
 
 ```bash
-git clone https://github.com/commputethis/lobby-display.git
-cd lobby-display
-chmod +x build.sh
-./build.sh
-```
-
-The AppImage will be created in the project root directory.
-
-## Step 2: Make Executable
-
-```bash
-chmod +x lobby-display-1.0.0-aarch64.AppImage
-```
-
-### Step 3: Install System Services
-
-Run the AppImage with the `--install` flag. This creates the data directory and systemd services:
-
-```bash
-./lobby-display-1.0.0-aarch64.AppImage --install
-```
-
-You will see output similar to:
-
-```text
-Installing Lobby Display...
-Installed for user: pi
-Start with: sudo systemctl start lobby-web lobby-display
-Web interface: http://192.168.1.100:5000
-```
-
-## Step 4: Start the Services
-
-```bash
-sudo systemctl start lobby-web lobby-display
-```
-
-To verify they're running:
-
-```bash
-sudo systemctl status lobby-web
-sudo systemctl status lobby-display
-```
-
-Both should show `active (running)`.
-
-## Step 5: Enable Auto-Start (Optional)
-
-To automatically start on boot:
-
-```bash
-sudo systemctl enable lobby-web lobby-display
-```
-
-## Step 6: Access the Web Interface
-
-Open a web browser on any device on your network:
-
-- Via mDNS: `http://lobby-display.local:5000`
-- Via IP: `http://[your-pi-ip-address]:5000`
-
-To find your Pi's IP address:
-
-```bash
+systemctl is-enabled lobby-web lobby-display
+systemctl is-active lobby-web lobby-display
+curl --fail http://localhost:5000/
 hostname -I
 ```
 
+Open `http://<pi-address>:5000` from another computer. Upload two images, add
+them to the active playlist, and confirm fullscreen HDMI output and slide
+rotation. Complete the [clean-Pi acceptance checklist](acceptance-checklist.md)
+before calling a model hardware-tested, especially the unattended reboot test.
+
+## How the Lite display session works
+
+`lobby-display.service` checks whether X display `:0` already exists. On a
+normal Lite image it starts a package-owned Xorg server on tty7 and runs the
+existing Pygame player inside it. If an X socket already exists, it reuses that
+server and searches conventional home directories for `.Xauthority`; it never
+starts a second X server on the same display.
+
+Sites with a desktop display manager or a nonstandard authority path should set
+it explicitly in `/etc/default/lobby-display`:
+
+```text
+LOBBY_DISPLAY=:0
+LOBBY_XAUTHORITY=/path/to/session/Xauthority
+LOBBY_EXISTING_X=auto
+```
+
+Then run `sudo systemctl restart lobby-display`. For a standalone appliance,
+Raspberry Pi OS Lite is preferred over combining the package with a desktop
+display manager.
+
+## Migrate an existing AppImage installation
+
+The AppImage and Debian package use the same persistent path:
+
+```text
+/opt/lobby-display/uploads/
+/opt/lobby-display/database.db
+/opt/lobby-display/config.json
+```
+
+Back it up before migration:
+
+```bash
+sudo systemctl stop lobby-display lobby-web
+sudo cp -a /opt/lobby-display /opt/lobby-display.backup
+sudo apt install ./lobby-display_1.0.0_arm64.deb
+```
+
+During installation, the package stops and disables the AppImage-created
+services. Exact legacy unit files from `/etc/systemd/system` are retained under
+`/var/backups/lobby-display/*.pre-deb`; package-owned units under `/usr/lib/systemd`
+then take over. The data directory is adopted in place and its ownership is
+changed to the package service account. The original AppImage file is not
+deleted, so it remains available for rollback after restoring its units and
+data ownership.
+
+Package upgrades and removal intentionally do not delete `/opt/lobby-display`
+or the service account. Media, playlists, and settings therefore survive.
+
+## Existing AppImage installations
+
+The AppImage remains supported for existing deployments. It bundles the
+application but expects an X11 server at `DISPLAY=:0`; `--install` creates
+services but does **not** install or start Xorg. On Raspberry Pi OS Lite this can
+leave both services active while HDMI still shows a console login prompt. Use
+the Debian package to have APT install dependencies and manage the Lite X
+session, or provide a working X session yourself.
+
+## Service operations
+
+```bash
+sudo systemctl restart lobby-web lobby-display
+sudo journalctl -u lobby-web -u lobby-display -n 100 --no-pager
+```
+
+The web UI listens on TCP port 5000. The `.local` name is derived from the
+device name in Settings; the IP address always remains a useful fallback.
+
 ## Troubleshooting
+
+### HDMI still shows a login prompt
+
+Check the display service and Xorg messages:
+
+```bash
+sudo systemctl status lobby-display --no-pager
+sudo journalctl -u lobby-display -b --no-pager
+ls -l /tmp/.X11-unix/
+```
+
+An existing `X0` socket means the package will not create a competing server.
+If that session uses nonstandard authentication, configure
+`LOBBY_XAUTHORITY` as described above. Do not add Pi 3-only `config.txt`
+options as a general fix.
 
 ### Services fail to start
 
-Check logs:
-
 ```bash
-sudo journalctl -u lobby-web -n 50
-sudo journalctl -u lobby-display -n 50
+sudo journalctl -u lobby-web -u lobby-display -b --no-pager
+curl -v http://localhost:5000/
 ```
 
-### Port 5000 already in use
+Confirm that `/opt/lobby-display` is owned by `lobby-display:lobby-display` and
+that port 5000 is not used by another application.
 
-Change the port in the service file or stop the conflicting service.
+### mDNS is unavailable
 
-### Cannot access web interface
+Use `hostname -I` and connect by address. Confirm `avahi-daemon` is active if
+`.local` discovery is required.
 
-- Verify the Pi is on the same network as your computer
-- Check firewall settings: `sudo ufw status` (if using UFW)
-- Try accessing via IP address instead of mDNS hostname
-
-### mDNS not working (can't use .local address)
-
-Access via IP address instead. mDNS requires:
-
-- macOS/iOS: Works natively
-- Linux: Install `avahi-daemon (sudo apt install avahi-daemon)`
-- Windows: Install Bonjour Print Services
-
-## Updating
-
-To update to a new version:
-
-1. Download the new AppImage
-2. Run with `--install` flag:
-
-    ````bash
-    `./lobby-display-1.1.0-aarch64.AppImage --install
-    ````
-
-3. Restart services:
-
-    ```bash
-    sudo systemctl restart lobby-web lobby-display
-    ```
-
-Your data (uploads, playlists, settings) in `/opt/lobby-display/` will be preserved.
-
-## Uninstallation
-
-To completely remove Lobby Display:
+## Uninstall
 
 ```bash
-# Stop and disable services
-sudo systemctl stop lobby-web lobby-display
-sudo systemctl disable lobby-web lobby-display
-
-# Remove service files
-sudo rm /etc/systemd/system/lobby-web.service
-sudo rm /etc/systemd/system/lobby-display.service
-sudo systemctl daemon-reload
-
-# Remove data directory (WARNING: This deletes all uploaded images)
-sudo rm -rf /opt/lobby-display
-
-# Remove AppImage (manual)
-rm lobby-display-*.AppImage
+sudo apt remove lobby-display
 ```
 
-## Next Steps
-
-See [GETTING_STARTED.md](./gettingstarted.md) for instructions on using the web interface to upload images and create playlists.
+This stops and disables the services but keeps `/opt/lobby-display`. Only after
+making a backup, remove that directory manually if the stored media and
+playlists are no longer wanted.

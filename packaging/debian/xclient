@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+export DISPLAY="${LOBBY_DISPLAY:-:0}"
+export LOBBY_DATA_DIR="${LOBBY_DATA_DIR:-/opt/lobby-display}"
+exec /usr/bin/lobby-display --display

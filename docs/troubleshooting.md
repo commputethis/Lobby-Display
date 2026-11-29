@@ -87,13 +87,12 @@ sudo journalctl -u lobby-display -n 20
 **Common causes**:
 
 1. No X11 display:
-    - Display service requires X11 or framebuffer
-    - If running headless, you need a virtual framebuffer:
-
-      ```bash
-      sudo apt install xvfb
-      # Modify service to use: ExecStartPre=/usr/bin/Xvfb :0 -screen 0 1920x1080x24
-      ```
+    - The AppImage requires an existing X11 session and does not install Xorg.
+    - On Raspberry Pi OS Lite, install the `.deb`; it uses real HDMI Xorg on
+      tty7. Do not use Xvfb for a physical signage display.
+    - The package refuses to start a competing server when display `:0`
+      already exists. Configure `LOBBY_XAUTHORITY` in
+      `/etc/default/lobby-display` if reusing that session.
 
 2. Wrong DISPLAY variable:
     - Check: `echo $DISPLAY` (should be `:0`)
@@ -212,9 +211,9 @@ sudo reboot
 
 **For Pi 3**:
 
-- Use 720p resolution instead of 1080p
-- Reduce fade transitions (Settings)
-- Optimize images before upload (compress JPGs)
+- The reported hardware test achieved 1920x1080 rotation, so first inspect
+  service and Xorg logs rather than applying Pi 3-specific graphics settings.
+- Optimize unusually large source images if decoding causes delays.
 
 **For Pi 4/5**:
 

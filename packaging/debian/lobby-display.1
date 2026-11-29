@@ -1,0 +1,31 @@
+.TH LOBBY-DISPLAY 1 "November 2026" "Lobby Display 1.0.0" "User Commands"
+.SH NAME
+lobby-display \- run a Lobby Display application component
+.SH SYNOPSIS
+.B lobby-display
+.BR --web | --display
+.SH DESCRIPTION
+.B lobby-display
+starts either the local Flask management application or the fullscreen Pygame
+player. Normal installations run both components through
+.BR systemd (1);
+administrators should use the lobby-web and lobby-display services instead of
+starting this command interactively.
+.SH OPTIONS
+.TP
+.B --web
+Run the web management application on TCP port 5000.
+.TP
+.B --display
+Run the fullscreen player in the current X11 session.
+.SH FILES
+.TP
+.I /opt/lobby-display
+Persistent media, database, playlists, and settings.
+.TP
+.I /etc/default/lobby-display
+Display number, Xauthority path, existing-session policy, and optional Xorg
+arguments.
+.SH SEE ALSO
+.BR systemctl (1),
+.BR Xorg (1)

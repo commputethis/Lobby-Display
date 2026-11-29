@@ -1,4 +1,4 @@
-name: Build AppImage
+name: Build release packages
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
             apt-get install -y wget git file && \
             python3 -m venv build_venv && \
             source build_venv/bin/activate && \
-            pip install flask pillow pygame zeroconf && \
+            pip install flask pillow pygame requests zeroconf && \
             mkdir -p AppDir/usr/bin AppDir/usr/lib AppDir/usr/share/lobby-display && \
             mkdir -p AppDir/usr/share/lobby-display/templates && \
             mkdir -p AppDir/usr/share/lobby-display/static && \
@@ -60,17 +60,30 @@ jobs:
         VERSION=$(grep 'VERSION=' build.sh | head -1 | cut -d'"' -f2)
         export APPIMAGE_EXTRACT_AND_RUN=1
         ./appimagetool-x86_64.AppImage AppDir "lobby-display-${VERSION}-aarch64.AppImage"
+
+    - name: Build Debian packages
+      run: |
+        chmod +x build-deb.sh
+        ./build-deb.sh all
     
     - name: Upload AppImage artifact
       uses: actions/upload-artifact@v4
       with:
         name: lobby-display-aarch64
         path: lobby-display-*.AppImage
+
+    - name: Upload Debian package artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: lobby-display-deb
+        path: dist/*.deb
     
     - name: Create Release (on tag)
       if: startsWith(github.ref, 'refs/tags/')
       uses: softprops/action-gh-release@v1
       with:
-        files: lobby-display-*.AppImage
+        files: |
+          lobby-display-*.AppImage
+          dist/*.deb
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

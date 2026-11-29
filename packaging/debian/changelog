@@ -1,0 +1,7 @@
+lobby-display (1.0.0) stable; urgency=medium
+
+  * Add Debian packages for arm64 and armhf Raspberry Pi OS Lite systems.
+  * Manage a minimal X11 HDMI session and unattended systemd startup.
+  * Preserve and adopt data from existing AppImage installations.
+
+ -- Lobby Display maintainers <noreply@commputethis.com>  Thu, 01 Jan 1970 00:00:00 +0000
