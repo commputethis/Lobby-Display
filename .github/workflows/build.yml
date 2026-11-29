@@ -9,6 +9,26 @@ permissions:
   contents: write
 
 jobs:
+  central-management:
+    runs-on: ubuntu-latest
+    env:
+      LOBBY_STAFF_PASSWORD: local-ci-test-password
+      LOBBY_SESSION_KEY: local-ci-test-session-key-000000000000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r manager/requirements.txt requests pygame zeroconf
+      - run: PYTHONPATH=src:manager python -m unittest discover -s tests -v
+      - run: |
+          docker compose up -d --build --wait
+          docker compose exec -T manager python - seed < tests/compose-smoke.py
+          docker compose up -d --force-recreate --wait
+          docker compose exec -T manager python - verify < tests/compose-smoke.py
+      - if: always()
+        run: docker compose down -v
+
   build:
     runs-on: ubuntu-latest
     
@@ -43,7 +63,7 @@ jobs:
             mkdir -p AppDir/usr/share/lobby-display/static && \
             cp build_venv/bin/python3 AppDir/usr/bin/ && \
             cp -r build_venv/lib/python3.*/site-packages/* AppDir/usr/lib/ && \
-            cp src/app.py src/display.py src/mdns.py AppDir/usr/share/lobby-display/ && \
+            cp src/app.py src/display.py src/mdns.py src/managed.py src/content.py AppDir/usr/share/lobby-display/ && \
             cp -r src/templates/* AppDir/usr/share/lobby-display/templates/ && \
             cp -r src/static/* AppDir/usr/share/lobby-display/static/ 2>/dev/null || true && \
             cp src/AppRun AppDir/ && chmod +x AppDir/AppRun && \
@@ -65,6 +85,7 @@ jobs:
       run: |
         chmod +x build-deb.sh
         ./build-deb.sh all
+        bash tests/verify-package.sh
     
     - name: Upload AppImage artifact
       uses: actions/upload-artifact@v4

@@ -20,6 +20,9 @@ for arch in arm64 armhf; do
     listing=$(dpkg-deb --contents "$package")
     grep -q './usr/lib/systemd/system/lobby-web.service' <<<"$listing"
     grep -q './usr/lib/systemd/system/lobby-display.service' <<<"$listing"
+    grep -q './usr/lib/systemd/system/lobby-sync.service' <<<"$listing"
+    grep -q './usr/lib/lobby-display/managed.py' <<<"$listing"
+    grep -q './usr/lib/lobby-display/content.py' <<<"$listing"
     grep -q './usr/lib/lobby-display/app.py' <<<"$listing"
     grep -q './usr/lib/lobby-display/display.py' <<<"$listing"
     grep -q './etc/default/lobby-display' <<<"$listing"

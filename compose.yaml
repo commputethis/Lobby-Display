@@ -1,0 +1,19 @@
+services:
+  manager:
+    build: .
+    restart: unless-stopped
+    environment:
+      LOBBY_STAFF_USER: ${LOBBY_STAFF_USER:-admin}
+      LOBBY_STAFF_PASSWORD: ${LOBBY_STAFF_PASSWORD:?Set LOBBY_STAFF_PASSWORD in .env}
+      LOBBY_SESSION_KEY: ${LOBBY_SESSION_KEY:?Set LOBBY_SESSION_KEY in .env}
+    ports:
+      - "${LOBBY_BIND_ADDRESS:-127.0.0.1}:${LOBBY_HOST_PORT:-8080}:8000"
+    volumes:
+      - manager-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+volumes:
+  manager-data:

@@ -17,7 +17,7 @@ dpkg --print-architecture
 Copy the matching release file to the Pi, then run one command:
 
 ```bash
-sudo apt install ./lobby-display_1.0.0_arm64.deb
+sudo apt install ./lobby-display_1.1.0_arm64.deb
 ```
 
 Use the `_armhf.deb` file when `dpkg --print-architecture` prints `armhf`.
@@ -85,7 +85,7 @@ Back it up before migration:
 ```bash
 sudo systemctl stop lobby-display lobby-web
 sudo cp -a /opt/lobby-display /opt/lobby-display.backup
-sudo apt install ./lobby-display_1.0.0_arm64.deb
+sudo apt install ./lobby-display_1.1.0_arm64.deb
 ```
 
 During installation, the package stops and disables the AppImage-created
@@ -98,6 +98,12 @@ data ownership.
 
 Package upgrades and removal intentionally do not delete `/opt/lobby-display`
 or the service account. Media, playlists, and settings therefore survive.
+
+## Optional central management
+
+The Pi starts in standalone mode. To enroll or return to standalone operation,
+follow the [central management guide](central-management.md). Existing
+installations can enroll after a normal Debian package upgrade.
 
 ## Existing AppImage installations
 

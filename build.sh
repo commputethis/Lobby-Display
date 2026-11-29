@@ -5,7 +5,7 @@ set -e
 trap 'echo "Cleaning up..."; rm -rf AppDir build_venv' EXIT
 
 APP_NAME="lobby-display"
-VERSION="1.0.0"
+VERSION="1.1.0"
 ARCH="aarch64"  # Changed for 64-bit
 SRC_DIR="src"
 
@@ -32,7 +32,7 @@ cp build_venv/bin/python3 AppDir/usr/bin/
 cp -r build_venv/lib/python3.*/site-packages/* AppDir/usr/lib/ 2>/dev/null || true
 
 # Copy application files from src/
-cp $SRC_DIR/app.py $SRC_DIR/display.py $SRC_DIR/mdns.py AppDir/usr/share/lobby-display/
+cp "$SRC_DIR"/{app,display,mdns,managed,content}.py AppDir/usr/share/lobby-display/
 cp -r $SRC_DIR/templates/* AppDir/usr/share/lobby-display/templates/
 cp -r $SRC_DIR/static/* AppDir/usr/share/lobby-display/static/ 2>/dev/null || true
 

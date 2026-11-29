@@ -1,0 +1,17 @@
+[Unit]
+Description=Lobby Display optional central management sync
+After=network.target
+
+[Service]
+User=lobby-display
+Group=lobby-display
+Environment=LOBBY_DATA_DIR=/opt/lobby-display
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/lobby-display --manage run
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

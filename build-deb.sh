@@ -45,14 +45,15 @@ for arch in "${ARCHES[@]}"; do
     install -m 0755 "$ROOT_DIR/packaging/debian/lobby-display" "$stage/usr/bin/lobby-display"
     install -m 0755 "$ROOT_DIR/packaging/debian/start-display" "$stage/usr/lib/lobby-display/start-display"
     install -m 0755 "$ROOT_DIR/packaging/debian/xclient" "$stage/usr/lib/lobby-display/xclient"
-    install -m 0644 "$ROOT_DIR/src/app.py" "$ROOT_DIR/src/display.py" "$ROOT_DIR/src/mdns.py" \
+    install -m 0644 "$ROOT_DIR"/src/{app,display,mdns,managed,content}.py \
         "$stage/usr/lib/lobby-display/"
     install -m 0644 "$ROOT_DIR"/src/templates/* "$stage/usr/lib/lobby-display/templates/"
     if [ -d "$ROOT_DIR/src/static" ]; then
         cp -a "$ROOT_DIR/src/static" "$stage/usr/lib/lobby-display/"
     fi
     install -m 0644 "$ROOT_DIR/packaging/debian/lobby-web.service" \
-        "$ROOT_DIR/packaging/debian/lobby-display.service" "$stage/usr/lib/systemd/system/"
+        "$ROOT_DIR/packaging/debian/lobby-display.service" "$ROOT_DIR/packaging/debian/lobby-sync.service" \
+        "$stage/usr/lib/systemd/system/"
     install -m 0644 "$ROOT_DIR/packaging/debian/lobby-display.default" "$stage/etc/default/lobby-display"
     install -m 0644 "$ROOT_DIR/LICENSE" "$stage/usr/share/doc/lobby-display/copyright"
     gzip -n -9 < "$ROOT_DIR/packaging/debian/changelog" > \
@@ -60,7 +61,7 @@ for arch in "${ARCHES[@]}"; do
     gzip -n -9 < "$ROOT_DIR/packaging/debian/lobby-display.1" > \
         "$stage/usr/share/man/man1/lobby-display.1.gz"
     install -m 0644 "$ROOT_DIR/docs/compatibility.md" "$ROOT_DIR/docs/acceptance-checklist.md" \
-        "$ROOT_DIR/docs/deployment-plan.md" \
+        "$ROOT_DIR/docs/deployment-plan.md" "$ROOT_DIR/docs/central-management.md" \
         "$stage/usr/share/doc/lobby-display/"
 
     find "$stage" -print0 | xargs -0 touch --no-dereference --date="@$SOURCE_DATE_EPOCH"

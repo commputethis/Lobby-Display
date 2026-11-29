@@ -1,0 +1,6 @@
+*
+!manager/
+!manager/**
+!src/
+!src/content.py
+**/__pycache__/

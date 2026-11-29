@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lobby Display Manager</title>
+<style>
+body { font: 1rem system-ui, sans-serif; max-width: 80rem; margin: auto; padding: 1.25rem; color: #18283a; background: #f4f6fa; }
+section { background: white; margin: 1rem 0; padding: 1rem; border: 1px solid #dae0ea; border-radius: .5rem; overflow-x: auto; }
+h2 { margin-top: 0; }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: .55rem; text-align: left; border-bottom: 1px solid #dae0ea; }
+input, select, textarea, button { font: inherit; padding: .35rem; margin: .25rem; }
+button { cursor: pointer; }
+code { overflow-wrap: anywhere; }
+.notice { padding: 1rem; background: #fff4cf; }
+</style>
+</head>
+<body>
+<h1>Lobby Display Manager</h1>
+{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+{% if issued %}<p class="notice">Credential for ID {{ issued[0] }}. Copy it now. <code>{{ issued[1] }}</code></p>{% endif %}
+<section>
+<h2>Displays</h2>
+<form id="assignment" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="action" value="assign">
+  <label>Playlist <select name="playlist_id" required>
+    {% for playlist in playlists %}<option value="{{ playlist.id }}">{{ playlist.name }} · revision {{ playlist.revision }}</option>{% endfor %}
+  </select></label>
+  <button {% if not playlists %}disabled{% endif %}>Assign to selected displays</button>
+</form>
+<table>
+  <thead><tr><th>Select</th><th>Display / ID</th><th>Last check-in (UTC)</th><th>Assigned</th><th>Applied</th><th>Sync error</th><th>Credential</th></tr></thead>
+  <tbody>
+  {% for display in displays %}
+  <tr>
+    <td>{% if not display.revoked %}<input type="checkbox" form="assignment" name="display_ids" value="{{ display.id }}" aria-label="Select display {{ display.id }}">{% endif %}</td>
+    <td>{{ display.name }} / {{ display.id }}</td><td>{{ display.last_seen or "Never" }}</td>
+    <td>{{ display.assigned_name or "Unassigned" }}{% if display.assigned %} · {{ display.assigned }}{% endif %}</td>
+    <td>{{ display.applied_name or "Unreported" }}{% if display.applied %} · {{ display.applied }}{% endif %}</td>
+    <td>{{ display.error or "—" }}</td>
+    <td>{% if display.revoked %}Revoked{% else %}
+      <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ display.id }}">
+      <button name="action" value="revoke_display">Revoke</button></form>
+    {% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="7">No displays enrolled.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Display name <input name="name" maxlength="120" required></label>
+  <button name="action" value="enroll">Create enrollment credential</button>
+</form>
+</section>
+<section>
+<h2>Media</h2>
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Image <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp" required></label>
+  <button name="action" value="upload">Upload</button>
+</form>
+<ul>{% for image in media %}<li>{{ image.name }} · <code>{{ image.sha256 }}</code>
+  <button type="button" data-media="{{ image.sha256 }}">Add to playlist draft</button></li>{% endfor %}</ul>
+</section>
+<section>
+<h2>Playlists</h2>
+<ul>{% for playlist in playlists %}<li>{{ playlist.name }} · ID {{ playlist.id }} · latest revision {{ playlist.revision }}</li>{% endfor %}</ul>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Playlist <select name="playlist_id">
+    <option value="">Create a playlist</option>
+    {% for playlist in playlists %}<option value="{{ playlist.id }}">{{ playlist.name }}</option>{% endfor %}
+  </select></label>
+  <label>New playlist name <input name="name" maxlength="120"></label>
+  <p>Enter one media ID followed by its duration in seconds per line, in playback order. Assign the published revision from the Displays section.</p>
+  <label>Playlist items <textarea id="playlist-items" name="items" rows="6" cols="72" required></textarea></label>
+  <button name="action" value="publish">Publish revision</button>
+</form>
+</section>
+<section>
+<h2>Assignment API tokens</h2>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Token name <input name="name" maxlength="120" required></label>
+  <button name="action" value="token">Create assignment token</button>
+</form>
+{% for token in tokens %}
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ token.id }}">
+  {{ token.name }} / {{ token.id }} {% if token.revoked %}· Revoked{% else %}<button name="action" value="revoke_token">Revoke</button>{% endif %}
+</form>
+{% endfor %}
+</section>
+<script>
+const draft = document.getElementById('playlist-items');
+for (const button of document.querySelectorAll('[data-media]')) {
+  button.addEventListener('click', () => {
+    const items = draft.value.trimEnd();
+    draft.value = (items ? items + '\n' : '') + button.dataset.media + ' 10\n';
+    draft.focus();
+    draft.setSelectionRange(draft.value.length - 3, draft.value.length - 1);
+  });
+}
+</script>
+</body>
+</html>

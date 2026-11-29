@@ -1,6 +1,6 @@
 # Deployment plan
 
-## Phase 1: standalone Debian package (this change)
+## Phase 1: standalone Debian package
 
 Ship `arm64` and `armhf` Debian packages for Raspberry Pi OS Lite. APT owns
 runtime dependency resolution, systemd owns unattended web/player startup, and
@@ -12,26 +12,16 @@ Hardware acceptance is tracked independently for each board, OS release, and
 architecture in the [compatibility matrix](compatibility.md) and
 [acceptance checklist](acceptance-checklist.md).
 
-## Phase 2: optional central management (not implemented)
+## Phase 2: optional central management
 
-Add opt-in enrollment with a central manager. A Pi must remain fully usable
-through its existing local web application before, during, and after enrollment.
-The manager may assign playlists and receive device status, but playback must
-not depend on continuous manager or network availability.
-
-The device-side design must:
-
-- download media to local storage and verify a complete assignment before
-  switching the active playlist;
-- keep playing the last complete local playlist while offline or while the
-  manager is unavailable;
-- report health, active assignment, content version, and last contact when a
-  connection is available;
-- preserve local recovery and unenrollment paths;
-- define authentication, authorization, update integrity, storage limits, and
-  conflict behavior before implementation.
-
-Phase 2 must be optional and must not weaken Phase 1 standalone behavior.
+Docker Compose deploys the manager with persistent media and enrollment.
+Staff can assign published playlist revisions to individual displays or
+bulk selections. Bitfocus Companion uses a dedicated assignment token.
+Enrolled displays pull updates over HTTPS, activate complete local copies,
+and report application after rendering. Local operation resumes on unenrollment.
+See the [central management guide](central-management.md) for deployment,
+enrollment, backup, and offline recovery. Scheduling, timed overrides, and saved
+display groups are deferred.
 
 ## Phase 3: ready-to-flash Lite image (not implemented)
 

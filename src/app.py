@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, abort
 import os
 import sqlite3
 import json
 import atexit
-import subprocess
+import managed
 from werkzeug.utils import secure_filename
 from datetime import datetime
 from mdns import MDNSBroadcaster
@@ -15,6 +15,7 @@ DATA_DIR = os.environ.get('LOBBY_DATA_DIR', '/opt/lobby-display')
 UPLOAD_FOLDER = os.path.join(DATA_DIR, 'uploads')
 CONFIG_FILE = os.path.join(DATA_DIR, 'config.json')
 DB_PATH = os.path.join(DATA_DIR, 'database.db')
+MANAGED_DIR = managed.managed_dir(DATA_DIR)
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024
@@ -93,7 +94,9 @@ def init_mdns():
 
 @app.context_processor
 def inject_config():
-    return dict(config=get_config(), mdns_hostname=mdns.get_hostname() if mdns else None)
+    enrollment = managed.enrollment(MANAGED_DIR)
+    return dict(config=get_config(), mdns_hostname=mdns.get_hostname() if mdns else None,
+                enrolled=bool(enrollment))
 
 @app.route('/')
 def index():
@@ -101,7 +104,11 @@ def index():
     playlists = conn.execute('SELECT * FROM playlists').fetchall()
     current = get_config()['current_playlist']
     conn.close()
-    return render_template('index.html', playlists=playlists, current=current)
+    enrollment = managed.enrollment(MANAGED_DIR)
+    return render_template('index.html', playlists=playlists, current=current,
+                           manager_url=enrollment['url'] if enrollment else None,
+                           sync_status=managed.matching_state(MANAGED_DIR, enrollment, 'status'),
+                           applied=managed.matching_state(MANAGED_DIR, enrollment, 'applied'))
 
 @app.route('/upload', methods=['GET', 'POST'])
 def upload():
@@ -171,12 +178,16 @@ def playlists():
             return jsonify({'success': True})
         
         elif action == 'set_active':
+            if managed.enrollment(MANAGED_DIR):
+                conn.close()
+                return jsonify(error='Playlist assignment is managed centrally'), 409
             playlist_id = request.json.get('id')
             playlist = conn.execute('SELECT name FROM playlists WHERE id = ?', (playlist_id,)).fetchone()
             if playlist:
                 cfg = get_config()
                 cfg['current_playlist'] = playlist['name']
                 save_config(cfg)
+                conn.close()
                 return jsonify({'success': True})
     
     playlists = conn.execute('''
@@ -265,8 +276,16 @@ def settings():
 
 @app.route('/api/slideshow-data')
 def slideshow_data():
-    conn = get_db()
     cfg = get_config()
+    enrollment = managed.enrollment(MANAGED_DIR)
+    manifest = managed.playback(MANAGED_DIR, enrollment)
+    if manifest:
+        return jsonify(
+            images=[dict(url='/managed/media/' + item['sha256'], duration=item['duration'])
+                    for item in manifest['items']],
+            settings=cfg, managed=dict(generation=enrollment['generation'], revision=manifest['revision']),
+        )
+    conn = get_db()
     playlist_name = cfg['current_playlist']
     
     playlist = conn.execute('SELECT * FROM playlists WHERE name = ?', (playlist_name,)).fetchone()
@@ -293,6 +312,17 @@ def slideshow_data():
     } for item in items]
     
     return jsonify({'images': images, 'settings': cfg})
+
+
+@app.post('/api/player-applied')
+def player_applied():
+    if request.remote_addr != '127.0.0.1':
+        abort(403)
+    payload = request.get_json()
+    if not isinstance(payload, dict) or not managed.acknowledge(
+            MANAGED_DIR, payload.get('generation'), payload.get('revision')):
+        abort(409)
+    return '', 204
 
 @app.route('/uploads/<filename>')
 def uploaded_file(filename):
@@ -332,7 +362,10 @@ if __name__ == '__main__':
     if not os.path.exists(DB_PATH):
         init_db()
     
-    init_mdns()
+    try:
+        init_mdns()
+    except Exception as exc:
+        print(f"mDNS unavailable: {exc}")
     
     cfg = get_config()
     hostname = mdns.get_hostname() if mdns else 'localhost'

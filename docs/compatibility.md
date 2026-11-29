@@ -23,7 +23,9 @@ Status meanings:
 | Pi 3 / 3+ | Trixie (Debian 13) Lite | arm64, armhf | Intended | Current OS target; full clean-install and reboot test pending. |
 | Pi 3 / 3+ | Bookworm (Debian 12) Lite | arm64, armhf | Intended | Full clean-install and reboot test pending. |
 | Pi 3 / 3+ | Bullseye (Debian 11) Lite | arm64, armhf | Intended (legacy) | Python 3.9 is the package minimum and required dependencies exist. Bullseye is not recommended for new installations. |
-| Pi 4 / 400 | Trixie Lite | arm64, armhf | Intended | arm64 recommended. Hardware acceptance pending. |
+| Pi 4 | Trixie Lite (Debian 13.7) | arm64 | Partially tested | Lobby Display 1.0.0 installed through APT and worked after an unattended reboot. The full acceptance checklist has yet to be confirmed. |
+| Pi 4 / 400 | Trixie Lite | armhf | Intended | Hardware acceptance pending. |
+| Pi 400 | Trixie Lite | arm64 | Intended | Hardware acceptance pending. |
 | Pi 4 / 400 | Bookworm Lite | arm64, armhf | Intended | arm64 recommended. Hardware acceptance pending. |
 | Pi 4 / 400 | Bullseye Lite | arm64, armhf | Intended (legacy) | Supported by the application dependency floor; hardware acceptance pending. |
 | Pi 5 / 500 | Trixie Lite | arm64, armhf | Intended | arm64 recommended. Hardware acceptance pending. |

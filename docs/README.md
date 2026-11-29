@@ -26,7 +26,7 @@ release status and the distinction between intended and hardware-tested rows.
 ## Quick Start
 
 ```bash
-sudo apt install ./lobby-display_1.0.0_arm64.deb
+sudo apt install ./lobby-display_1.1.0_arm64.deb
 
 # Access web interface
 # http://lobby-display.local:5000 (or your Pi's IP address)
@@ -53,7 +53,8 @@ sudo apt install ./lobby-display_1.0.0_arm64.deb
 - [Installation Guide](./install.md) - Detailed installation instructions
 - [Getting Started](./gettingstarted.md) - Using the web interface, creating playlists, managing content
 - Building from Source - See [build.md](./build.md) for instructions on creating your own AppImage from source.
-- [Deployment Plan](./deployment-plan.md) - Phase 1 packaging and unimplemented follow-on phases
+- [Deployment Plan](./deployment-plan.md) - Standalone packaging, central management, and the planned Lite image
+- [Central management](./central-management.md) - Docker setup, enrollment, and Companion
 
 License
 MIT License - See LICENSE file for details.

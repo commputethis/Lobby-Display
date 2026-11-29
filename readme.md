@@ -12,7 +12,7 @@ Standalone digital signage for Raspberry Pi. No cloud, no subscriptions, no inte
 
 ```bash
 # Use the armhf file on a 32-bit OS.
-sudo apt install ./lobby-display_1.0.0_arm64.deb
+sudo apt install ./lobby-display_1.1.0_arm64.deb
 ```
 
 APT installs the Python, SDL/Pygame, minimal X11, and mDNS dependencies. The
@@ -72,12 +72,11 @@ Contributions welcome! See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for guideline
 
 ## Deployment roadmap
 
-Phase 2 will add optional central management while every Pi remains usable on
-its own. Enrolled displays will receive playlist assignments, store media
-locally, report status, and keep playing the last complete playlist through
-manager or network outages. Phase 3 will provide a ready-to-flash Raspberry Pi
-OS Lite image assembled from this same `.deb`. Neither phase is implemented in
-this change. See the [deployment plan](docs/deployment-plan.md).
+[Optional central management](docs/central-management.md) adds a Docker staff
+dashboard and Bitfocus Companion integration. Enrolled displays keep playing
+the last complete playlist through network and manager outages. Standalone
+operation remains the default. A ready-to-flash Raspberry Pi OS Lite image
+is planned in [Phase 3](docs/deployment-plan.md).
 
 ## License
 

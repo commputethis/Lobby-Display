@@ -22,9 +22,10 @@ chown -hR lobby-display:lobby-display /opt/lobby-display
 
 if command -v systemctl >/dev/null 2>&1; then
     systemctl daemon-reload || true
-    systemctl enable lobby-web.service lobby-display.service >/dev/null
+    systemctl enable lobby-web.service lobby-display.service lobby-sync.service >/dev/null
     if [ -d /run/systemd/system ]; then
         systemctl restart lobby-web.service lobby-display.service || true
+        systemctl restart lobby-sync.service || true
     fi
 fi
 

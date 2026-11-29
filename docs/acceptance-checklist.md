@@ -54,8 +54,30 @@ test date, and tester.
 - Pi 3: minimal X, 1920x1080 fullscreen rotation, enabled services, and service
   restart were observed in the reported manual setup. A clean package install,
   local remote access, media upload, and unattended reboot are still required.
-- Pi 4: all hardware checks pending.
+- Pi 4 on Trixie Lite arm64: the 1.0.0 APT install and unattended reboot
+  were reported working. Remaining Phase 1 checks and all Phase 2 hardware
+  checks are pending.
 - Pi 5: all hardware checks pending.
-- Every Trixie combination: hardware checks pending.
+- Other Trixie combinations: hardware checks pending.
 - Older/small boards: evaluation checks pending; they are not Phase 1 targets.
+
+## Phase 2 hardware acceptance
+
+Use a Pi 4 with Raspberry Pi OS Trixie Lite arm64 and an HDMI display for
+the first Phase 2 hardware run. Start from an existing standalone install
+with at least two local slides.
+
+- [ ] Upgrade to 1.1.0 through APT. Confirm local web access, original
+  uploads, playlist, settings, and fullscreen slide rotation.
+- [ ] Enroll over HTTPS with a trusted certificate. Assign a distinct
+  two-slide playlist and confirm Assigned advances before Applied.
+- [ ] Assign a second playlist and interrupt the manager connection during a
+  new image download. Confirm the prior playlist keeps rotating.
+- [ ] Reboot with the manager and LAN unavailable. Verify fullscreen
+  rotation resumes without a login.
+- [ ] Restore connectivity. Confirm the new revision applies and is reported.
+- [ ] Unenroll. Confirm unattended playback returns to the original local
+  playlist, then check that the revoked credential cannot check in.
+- [ ] Trigger a bulk assignment from a real Companion button and compare
+  assigned and applied revisions on the manager.
 

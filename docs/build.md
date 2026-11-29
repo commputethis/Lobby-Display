@@ -12,8 +12,8 @@ only `dpkg-deb`, and does not download dependencies or run target binaries.
 Outputs:
 
 ```text
-dist/lobby-display_1.0.0_arm64.deb
-dist/lobby-display_1.0.0_armhf.deb
+dist/lobby-display_1.1.0_arm64.deb
+dist/lobby-display_1.1.0_armhf.deb
 ```
 
 Build one architecture with `./build-deb.sh arm64` or `./build-deb.sh armhf`.
@@ -24,13 +24,26 @@ compare `sha256sum dist/*.deb`.
 Inspect a package without installing it:
 
 ```bash
-dpkg-deb --info dist/lobby-display_1.0.0_arm64.deb
-dpkg-deb --contents dist/lobby-display_1.0.0_arm64.deb
+dpkg-deb --info dist/lobby-display_1.1.0_arm64.deb
+dpkg-deb --contents dist/lobby-display_1.1.0_arm64.deb
 ```
 
 The two packages contain the same Python application and shared service
 configuration. Their architecture labels make APT resolve the matching native
 Pygame, SDL, and Xorg packages on the Pi.
+
+## Central management verification
+
+With Python 3.13 and OpenSSL available, install the test dependencies in a
+virtual environment and run the simulated HTTPS display test:
+
+```sh
+pip install -r manager/requirements.txt requests pygame zeroconf
+PYTHONPATH=src:manager python -m unittest discover -s tests -v
+```
+
+CI also starts an isolated Compose manager, seeds a playlist and enrollment,
+and verifies that both persist after container recreation.
 
 ## AppImage (retained for existing deployments)
 

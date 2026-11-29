@@ -10,8 +10,12 @@ case "${1:-}" in
     --display)
         exec /usr/bin/python3 /usr/lib/lobby-display/display.py
         ;;
+    --manage)
+        shift
+        exec /usr/bin/python3 /usr/lib/lobby-display/managed.py "$@"
+        ;;
     *)
-        echo "Usage: lobby-display --web|--display" >&2
+        echo "Usage: lobby-display --web|--display|--manage enroll|unenroll|status" >&2
         exit 2
         ;;
 esac

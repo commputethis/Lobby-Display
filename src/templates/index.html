@@ -10,7 +10,16 @@
     {% if mdns_hostname %}
     <small>mDNS hostname (accessible on supported devices)</small>
     {% endif %}
-    <p><strong>Current Playlist:</strong> <strong>{{ current }}</strong></p>
+    <p><strong>Local playlist:</strong> {{ current }}</p>
+    {% if manager_url %}
+    <p><strong>Central manager:</strong> {{ manager_url }}</p>
+    <p><strong>Last check-in:</strong> {{ sync_status.last_check_in or 'Waiting for manager' }}</p>
+    <p><strong>Assigned:</strong> {% if sync_status.assigned %}{{ sync_status.assigned.name }} · revision {{ sync_status.assigned.revision }}{% else %}None{% endif %}</p>
+    <p><strong>Last applied revision:</strong> {{ applied.revision or 'None yet (playing local content until a managed playlist is ready)' }}</p>
+    {% if sync_status.error %}<p><strong>Sync error:</strong> {{ sync_status.error }}</p>{% endif %}
+    {% else %}
+    <p><strong>Mode:</strong> Standalone</p>
+    {% endif %}
 </div>
 
 <div class="card">

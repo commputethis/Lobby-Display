@@ -10,7 +10,7 @@ import os
 from io import BytesIO
 from PIL import Image
 
-API_URL = 'http://localhost:5000/api/slideshow-data'
+WEB_URL = 'http://127.0.0.1:5000'
 CHECK_INTERVAL = 5
 
 class SlideshowDisplay:
@@ -25,6 +25,9 @@ class SlideshowDisplay:
         self.last_check = 0
         self.last_image_change = 0
         self.current_duration = 10
+        self.managed_revision = None
+        self.acknowledged = None
+        self.preloaded_image = None
         
     def init_display(self, resolution, rotation):
         width, height = map(int, resolution.split('x'))
@@ -45,6 +48,7 @@ class SlideshowDisplay:
             
             self.current_resolution = resolution
             self.current_rotation = rotation
+            pygame.mouse.set_visible(False)
     
     def load_image(self, image_data):
         try:
@@ -53,12 +57,12 @@ class SlideshowDisplay:
                 img = Image.open(BytesIO(response.content))
             else:
                 path = image_data['url'].lstrip('/')
-                if path.startswith('uploads/'):
+                if path.startswith(('uploads/', 'managed/media/')):
                     data_dir = os.environ.get('LOBBY_DATA_DIR', '/opt/lobby-display')
                     path = os.path.join(data_dir, path)
                 img = Image.open(path)
             
-            if img.mode in ('RGBA', 'P'):
+            if img.mode != 'RGB':
                 img = img.convert('RGB')
             
             if self.current_rotation == 90:
@@ -72,10 +76,10 @@ class SlideshowDisplay:
             img_w, img_h = img.size
             
             scale = min(screen_w/img_w, screen_h/img_h)
-            new_w = int(img_w * scale)
-            new_h = int(img_h * scale)
+            new_w = max(1, int(img_w * scale))
+            new_h = max(1, int(img_h * scale))
             
-            img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+            img = img.resize((new_w, new_h), getattr(Image, 'Resampling', Image).LANCZOS)
             
             py_image = pygame.image.fromstring(img.tobytes(), img.size, img.mode)
             x = (screen_w - new_w) // 2
@@ -89,27 +93,52 @@ class SlideshowDisplay:
     
     def fetch_data(self):
         try:
-            response = requests.get(API_URL, timeout=5)
+            response = requests.get(WEB_URL + '/api/slideshow-data', timeout=2)
             if response.status_code == 200:
                 return response.json()
         except Exception as e:
             print(f"API error: {e}")
         return None
+
+    def refresh_playlist(self):
+        data = self.fetch_data()
+        if not data:
+            return
+        settings = data['settings']
+        display_changed = (settings['resolution'] != self.current_resolution
+                           or settings['rotation'] != self.current_rotation)
+        self.init_display(settings['resolution'], settings['rotation'])
+        images = data['images']
+        revision = data.get('managed')
+        if display_changed or images != self.images or revision != self.managed_revision:
+            first_image, position = self.load_image(images[0]) if images else (None, (0, 0))
+            if revision and first_image is None:
+                return
+            self.images = images
+            self.managed_revision = revision
+            self.acknowledged = None
+            self.current_index = 0
+            self.current_duration = images[0].get('duration', 10) if images else 10
+            self.last_image_change = time.monotonic()
+            self.preloaded_image, self.preloaded_pos = first_image, position
+
+    def report_applied(self):
+        if self.managed_revision and self.managed_revision != self.acknowledged:
+            try:
+                response = requests.post(WEB_URL + '/api/player-applied', json=self.managed_revision, timeout=2)
+                if response.status_code == 204:
+                    self.acknowledged = self.managed_revision
+            except requests.RequestException:
+                pass
     
     def run(self):
         print("Slideshow display starting...")
-        
-        data = self.fetch_data()
-        if data:
-            self.init_display(data['settings']['resolution'], 
-                            data['settings']['rotation'])
-            self.images = data['images']
         
         clock = pygame.time.Clock()
         running = True
         
         while running:
-            current_time = time.time()
+            current_time = time.monotonic()
             
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -120,16 +149,14 @@ class SlideshowDisplay:
                     elif event.key == pygame.K_SPACE:
                         self.last_image_change = 0
             
-            if current_time - self.last_check > CHECK_INTERVAL:
-                new_data = self.fetch_data()
-                if new_data:
-                    if (new_data['settings']['resolution'] != self.current_resolution or
-                        new_data['settings']['rotation'] != self.current_rotation):
-                        self.init_display(new_data['settings']['resolution'],
-                                        new_data['settings']['rotation'])
-                    self.images = new_data['images']
+            checking = not self.last_check or current_time - self.last_check > CHECK_INTERVAL
+            if checking:
+                self.refresh_playlist()
                 self.last_check = current_time
-            
+            if self.screen is None:
+                clock.tick(30)
+                continue
+
             if self.images:
                 if current_time - self.last_image_change > self.current_duration:
                     self.current_index = (self.current_index + 1) % len(self.images)
@@ -139,13 +166,15 @@ class SlideshowDisplay:
                 current_image_data = self.images[self.current_index]
                 self.current_duration = current_image_data.get('duration', 10)
                 
-                if not hasattr(self, 'preloaded_image') or self.preloaded_image is None:
+                if self.preloaded_image is None:
                     self.preloaded_image, self.preloaded_pos = self.load_image(current_image_data)
                 
                 if self.preloaded_image:
                     self.screen.fill((0, 0, 0))
                     self.screen.blit(self.preloaded_image, self.preloaded_pos)
                     pygame.display.flip()
+                    if checking:
+                        self.report_applied()
                 else:
                     self.screen.fill((0, 0, 0))
                     pygame.display.flip()

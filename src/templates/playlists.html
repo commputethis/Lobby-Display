@@ -26,7 +26,9 @@
                 {% if playlist.name != 'default' %}
                 <button onclick="deletePlaylist({{ playlist.id }})" class="btn">Delete</button>
                 {% endif %}
+                {% if not enrolled %}
                 <button onclick="setActive({{ playlist.id }})" class="btn">Set Active</button>
+                {% endif %}
             </td>
         </tr>
         {% endfor %}
