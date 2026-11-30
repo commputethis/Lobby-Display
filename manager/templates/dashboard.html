@@ -5,15 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lobby Display Manager</title>
 <style>
-body { font: 1rem system-ui, sans-serif; max-width: 80rem; margin: auto; padding: 1.25rem; color: #18283a; background: #f4f6fa; }
-section { background: white; margin: 1rem 0; padding: 1rem; border: 1px solid #dae0ea; border-radius: .5rem; overflow-x: auto; }
+html { color-scheme: dark; }
+body {
+    font: 1rem Arial, sans-serif;
+    max-width: 80rem;
+    margin: auto;
+    padding: 1.25rem;
+    color: #f0f0f0;
+    background: #1a1a2e;
+}
+section {
+    background: #16213e;
+    margin: 1.25rem 0;
+    padding: 1.25rem;
+    border-radius: .5rem;
+    overflow-x: auto;
+}
+h1, h2, th { color: #ff5370; }
 h2 { margin-top: 0; }
 table { border-collapse: collapse; width: 100%; }
-td, th { padding: .55rem; text-align: left; border-bottom: 1px solid #dae0ea; }
-input, select, textarea, button { font: inherit; padding: .35rem; margin: .25rem; }
-button { cursor: pointer; }
-code { overflow-wrap: anywhere; }
-.notice { padding: 1rem; background: #fff4cf; }
+td, th { padding: .65rem; text-align: left; border-bottom: 1px solid #533483; }
+input, select, textarea, button, input::file-selector-button {
+    font: inherit;
+    padding: .45rem .65rem;
+    margin: .25rem;
+    border: 1px solid #746597;
+    border-radius: .25rem;
+    color: inherit;
+    background: #1a1a2e;
+}
+button, input::file-selector-button {
+    background: #cb3450;
+    border-color: transparent;
+    color: white;
+    cursor: pointer;
+}
+button:hover:not(:disabled), input::file-selector-button:hover { background: #ad2a43; }
+button:disabled { background: #343953; color: #c1c4d1; cursor: default; }
+:focus-visible { outline: 2px solid #ff7890; outline-offset: 2px; }
+textarea { max-width: 100%; box-sizing: border-box; }
+code { overflow-wrap: anywhere; color: #ff9bac; }
+.notice { padding: 1rem; background: #0f3460; border-radius: .5rem; }
+.notice[role="alert"] { background: #542438; }
 </style>
 </head>
 <body>
